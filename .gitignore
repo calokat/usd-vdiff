@@ -1,0 +1,7 @@
+*.usdc
+*.usda
+*.blend*
+
+__pycache__
+
+textures

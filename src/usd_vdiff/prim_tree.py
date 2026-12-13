@@ -1,0 +1,58 @@
+from collections.abc import Generator
+from enum import Enum
+
+from pxr import Sdf, Usd
+from PySide6.QtWidgets import QTreeWidgetItem
+
+
+class ChangeKind(Enum):
+    UNCHANGED = 0
+    CHANGED = 1
+    ADDED = 2
+    DELETED = 3
+
+class PrimTree:
+    name: str
+    path: Sdf.Path
+    children: list[PrimTree]
+    typename: str
+    change_kind: ChangeKind = ChangeKind.UNCHANGED
+    def __init__(self, prim: Usd.Prim) -> None:
+        self.name = prim.GetName()
+        self.path = prim.GetPath()
+        self.typename = prim.GetTypeName()
+        self.children = []
+        for child in prim.GetChildren():
+            tree_child = PrimTree(child)
+            self.children.append(tree_child)
+    def __iter__(self) -> Generator[PrimTree]:
+        yield self
+        for c in self.children:
+            yield from c
+    def find_by_path(self, p: Sdf.Path):
+        if self.path == p:
+            return self
+        elif str(p).startswith(str(self.path)):
+            for c in self.children:
+                found = c.find_by_path(p)
+                if found:
+                    return found
+        return None
+    def to_tree_widget_data(self) -> QTreeWidgetItem:
+        result = QTreeWidgetItem([self.name + ' ' + str(self.change_kind)])
+        for child in self.children:
+            result.addChild(child.to_tree_widget_data())
+        return result
+    @staticmethod
+    def diff(pt1: PrimTree, pt2: PrimTree):
+        PrimTree._propagate_change(pt1, ChangeKind.DELETED)
+        PrimTree._propagate_change(pt2, ChangeKind.ADDED)
+        for el1 in pt1:
+            el2 = pt2.find_by_path(el1.path)
+            if el2:
+                el1.change_kind = ChangeKind.UNCHANGED
+                el2.change_kind = ChangeKind.UNCHANGED
+    def _propagate_change(self, change: ChangeKind):
+        self.change_kind = change
+        for c in self.children:
+            c._propagate_change(change)
