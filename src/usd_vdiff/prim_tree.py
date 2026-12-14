@@ -12,6 +12,10 @@ class ChangeKind(Enum):
     ADDED = 2
     DELETED = 3
 
+
+change_kind_labels = ["Unchanged", "Changed", "Added", "Deleted"]
+
+
 class PrimTree:
     name: str
     path: Sdf.Path
@@ -19,6 +23,7 @@ class PrimTree:
     typename: str
     change_kind: ChangeKind = ChangeKind.UNCHANGED
     attributes: dict[str, Any]
+
     def __init__(self, prim: Usd.Prim) -> None:
         self.name = prim.GetName()
         self.path = prim.GetPath()
@@ -29,10 +34,12 @@ class PrimTree:
             self.children.append(tree_child)
         attrs = prim.GetAttributes()
         self.attributes = {a.GetName(): a.Get() for a in attrs}
+
     def __iter__(self) -> Generator[PrimTree]:
         yield self
         for c in self.children:
             yield from c
+
     def find_by_path(self, p: Sdf.Path):
         if self.path == p:
             return self
@@ -42,11 +49,15 @@ class PrimTree:
                 if found:
                     return found
         return None
+
     def to_tree_widget_data(self) -> QTreeWidgetItem:
-        result = QTreeWidgetItem([self.name + ' ' + str(self.change_kind)])
+        result = QTreeWidgetItem(
+            [self.name, self.typename, change_kind_labels[self.change_kind.value]]
+        )
         for child in self.children:
             result.addChild(child.to_tree_widget_data())
         return result
+
     @staticmethod
     def diff(pt1: PrimTree, pt2: PrimTree):
         PrimTree._propagate_change(pt1, ChangeKind.DELETED)
@@ -60,6 +71,7 @@ class PrimTree:
                 else:
                     el1.change_kind = ChangeKind.CHANGED
                     el2.change_kind = ChangeKind.CHANGED
+
     def _propagate_change(self, change: ChangeKind):
         self.change_kind = change
         for c in self.children:

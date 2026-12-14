@@ -11,7 +11,10 @@ from usd_vdiff.usd_vdiff import build
 def main() -> None:
     app = QApplication(sys.argv)
 
-    parser = argparse.ArgumentParser(prog="USD Visual Diff", description="Visualizes the differences between two USD stages")
+    parser = argparse.ArgumentParser(
+        prog="USD Visual Diff",
+        description="Visualizes the differences between two USD stages",
+    )
     parser.add_argument("file1")
     parser.add_argument("file2")
 
