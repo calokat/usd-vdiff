@@ -3,6 +3,7 @@ from enum import Enum
 from typing import Any
 
 from pxr import Sdf, Usd
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QTreeWidgetItem
 
 
@@ -54,6 +55,12 @@ class PrimTree:
         result = QTreeWidgetItem(
             [self.name, self.typename, change_kind_labels[self.change_kind.value]]
         )
+        if self.change_kind == ChangeKind.ADDED:
+            result.setForeground(2, QColor("limegreen"))
+        elif self.change_kind == ChangeKind.DELETED:
+            result.setForeground(2, QColor("red"))
+        elif self.change_kind == ChangeKind.CHANGED:
+            result.setForeground(2, QColor("orange"))
         for child in self.children:
             result.addChild(child.to_tree_widget_data())
         return result

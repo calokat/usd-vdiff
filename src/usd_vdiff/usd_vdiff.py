@@ -26,5 +26,4 @@ def create_qt_tree(prim_tree: PrimTree) -> QTreeWidget:
 
     tree.expandAll()
 
-    tree.setSty
     return tree
