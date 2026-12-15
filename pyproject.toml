@@ -1,7 +1,7 @@
 [project]
 name = "usd-vdiff"
 version = "0.1.0"
-description = "Add your description here"
+description = "A GUI for seeing the differences between two USD files"
 readme = "README.md"
 authors = [
     { name = "Caleb Katzenstein", email = "caleb@calokat.me" }
