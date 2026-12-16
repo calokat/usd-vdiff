@@ -3,8 +3,6 @@ from enum import Enum
 from typing import Any
 
 from pxr import Sdf, Usd
-from PySide6.QtGui import QColor
-from PySide6.QtWidgets import QTreeWidgetItem
 
 
 class ChangeKind(Enum):
@@ -14,9 +12,6 @@ class ChangeKind(Enum):
     DELETED = 3
 
 
-change_kind_labels = ["Unchanged", "Changed", "Added", "Deleted"]
-
-
 class PrimTree:
     name: str
     path: Sdf.Path
@@ -24,6 +19,7 @@ class PrimTree:
     typename: str
     change_kind: ChangeKind = ChangeKind.UNCHANGED
     attributes: dict[str, Any]
+    attribute_diffs: dict[str, ChangeKind]
 
     def __init__(self, prim: Usd.Prim) -> None:
         self.name = prim.GetName()
@@ -35,6 +31,7 @@ class PrimTree:
             self.children.append(tree_child)
         attrs = prim.GetAttributes()
         self.attributes = {a.GetName(): a.Get() for a in attrs}
+        self.attribute_diffs = {}
 
     def __iter__(self) -> Generator[PrimTree]:
         yield self
@@ -51,20 +48,6 @@ class PrimTree:
                     return found
         return None
 
-    def to_tree_widget_data(self) -> QTreeWidgetItem:
-        result = QTreeWidgetItem(
-            [self.name, self.typename, change_kind_labels[self.change_kind.value]]
-        )
-        if self.change_kind == ChangeKind.ADDED:
-            result.setForeground(2, QColor("limegreen"))
-        elif self.change_kind == ChangeKind.DELETED:
-            result.setForeground(2, QColor("red"))
-        elif self.change_kind == ChangeKind.CHANGED:
-            result.setForeground(2, QColor("orange"))
-        for child in self.children:
-            result.addChild(child.to_tree_widget_data())
-        return result
-
     @staticmethod
     def diff(pt1: PrimTree, pt2: PrimTree):
         PrimTree._propagate_change(pt1, ChangeKind.DELETED)
@@ -78,7 +61,18 @@ class PrimTree:
                 else:
                     el1.change_kind = ChangeKind.CHANGED
                     el2.change_kind = ChangeKind.CHANGED
-
+                    PrimTree._diff_attrs(el1, el2)
+    @staticmethod
+    def _diff_attrs(pt1: PrimTree, pt2: PrimTree):
+        for attr in pt1.attributes:
+            if pt2.attributes[attr] and pt2.attributes[attr] != pt1.attributes[attr]:
+                pt1.attribute_diffs[attr] = ChangeKind.CHANGED
+                pt2.attribute_diffs[attr] = ChangeKind.CHANGED
+            elif not pt2.attributes[attr]:
+                pt1.attribute_diffs[attr] = ChangeKind.DELETED
+        for attr in pt2.attributes:
+            if not pt1.attributes[attr]:
+                pt2.attribute_diffs[attr] = ChangeKind.ADDED
     def _propagate_change(self, change: ChangeKind):
         self.change_kind = change
         for c in self.children:
