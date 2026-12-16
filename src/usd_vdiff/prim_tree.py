@@ -21,18 +21,29 @@ class PrimTree:
     attributes: dict[str, Any]
     attribute_diffs: dict[str, ChangeKind]
 
-    def __init__(self, prim: Usd.Prim) -> None:
-        self.name = prim.GetName()
-        self.path = prim.GetPath()
-        self.typename = prim.GetTypeName()
+    def __init__(self, prim: Usd.Prim | None = None) -> None:
         self.children = []
-        for child in prim.GetChildren():
-            tree_child = PrimTree(child)
-            self.children.append(tree_child)
-        attrs = prim.GetAttributes()
-        self.attributes = {a.GetName(): a.Get() for a in attrs}
-        self.attribute_diffs = {}
+        if prim is None:
+            self.pseudo_root()
+        else:
+            self.name = prim.GetName()
+            self.path = prim.GetPath()
+            self.typename = prim.GetTypeName()
+            self.children = []
+            for child in prim.GetChildren():
+                tree_child = PrimTree(child)
+                self.children.append(tree_child)
+            attrs = prim.GetAttributes()
+            self.attributes = {a.GetName(): a.Get() for a in attrs}
+            self.attribute_diffs = {}
 
+    def pseudo_root(self) -> None:
+        self.name = "/"
+        self.path = Sdf.Path("/")
+        self.typename = "ROOT"
+        self.attributes = {}
+        self.attribute_diffs = {}
+        self.change_kind = ChangeKind.UNCHANGED
     def __iter__(self) -> Generator[PrimTree]:
         yield self
         for c in self.children:
