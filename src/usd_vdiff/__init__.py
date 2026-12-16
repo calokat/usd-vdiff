@@ -1,11 +1,11 @@
 import argparse
 import sys
 
+from pxr import Usd
 from PySide6.QtWidgets import QApplication
 
 from usd_vdiff.prim_tree import PrimTree
 from usd_vdiff.ui import UI
-from usd_vdiff.usd_vdiff import build
 
 
 def main() -> None:
@@ -18,13 +18,11 @@ def main() -> None:
     parser.add_argument("file1")
     parser.add_argument("file2")
 
-    parsed = parser.parse_args()
+    parsed_args = parser.parse_args()
 
-    tree1 = build(parsed.file1)
-    tree2 = build(parsed.file2)
+    stage1 = Usd.Stage.Open(parsed_args.file1)
+    stage2 = Usd.Stage.Open(parsed_args.file2)
 
-    PrimTree.diff(tree1, tree2)
-
-    ui = UI(tree1, tree2)
+    ui = UI(stage1, stage2)
     ui.show()
     sys.exit(app.exec())

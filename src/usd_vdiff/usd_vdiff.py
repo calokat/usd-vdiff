@@ -3,8 +3,7 @@ from pxr import Usd
 from usd_vdiff.prim_tree import PrimTree
 
 
-def build(file_path: str) -> PrimTree:
-    stage = Usd.Stage.Open(file_path)
+def build_prim_tree(stage: Usd.Stage) -> PrimTree:
     if stage.HasDefaultPrim():
         return PrimTree(stage.GetDefaultPrim())
     root_tree = PrimTree()
