@@ -76,13 +76,13 @@ class PrimTree:
     @staticmethod
     def _diff_attrs(pt1: PrimTree, pt2: PrimTree):
         for attr in pt1.attributes:
-            if pt2.attributes[attr] and pt2.attributes[attr] != pt1.attributes[attr]:
+            if attr in pt2.attributes and pt2.attributes[attr] != pt1.attributes[attr]:
                 pt1.attribute_diffs[attr] = ChangeKind.CHANGED
                 pt2.attribute_diffs[attr] = ChangeKind.CHANGED
-            elif not pt2.attributes[attr]:
+            elif attr not in pt2.attributes:
                 pt1.attribute_diffs[attr] = ChangeKind.DELETED
         for attr in pt2.attributes:
-            if not pt1.attributes[attr]:
+            if attr not in pt1.attributes:
                 pt2.attribute_diffs[attr] = ChangeKind.ADDED
     def _propagate_change(self, change: ChangeKind):
         self.change_kind = change

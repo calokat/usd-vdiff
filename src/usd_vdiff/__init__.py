@@ -4,7 +4,6 @@ import sys
 from pxr import Usd
 from PySide6.QtWidgets import QApplication
 
-from usd_vdiff.prim_tree import PrimTree
 from usd_vdiff.ui import UI
 
 
