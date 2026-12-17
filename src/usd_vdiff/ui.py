@@ -27,6 +27,7 @@ class RecalcPrimTreePayload:
     active_layers: list[str]
     muted_layers: list[str]
 
+
 from usd_vdiff.prim_tree import ChangeKind, PrimTree
 from usd_vdiff.usd_vdiff import build_prim_tree
 
@@ -36,6 +37,7 @@ change_kind_labels = ["Unchanged", "Changed", "Added", "Deleted"]
 class UI(QWidget):
     stage1: Stage
     stage2: Stage
+
     def __init__(self, stage1: Stage, stage2: Stage, parent=None):
         super().__init__()
         self.stage1 = stage1
@@ -45,8 +47,12 @@ class UI(QWidget):
 
         PrimTree.diff(self.pt1, self.pt2)
 
-        self.diff1 = DiffUI(self.pt1, [l for l in stage1.GetLayerStack() if l != stage1.GetRootLayer()])
-        self.diff2 = DiffUI(self.pt2, [l for l in stage2.GetLayerStack() if l != stage2.GetRootLayer()])
+        self.diff1 = DiffUI(
+            self.pt1, [l for l in stage1.GetLayerStack() if l != stage1.GetRootLayer()]
+        )
+        self.diff2 = DiffUI(
+            self.pt2, [l for l in stage2.GetLayerStack() if l != stage2.GetRootLayer()]
+        )
         layout = QHBoxLayout()
         layout.addWidget(self.diff1)
         layout.addWidget(self.diff2)
@@ -59,7 +65,10 @@ class UI(QWidget):
 
     @Slot(PrimTree)
     def onLeftDiffItemSelected(self, pt: PrimTree):
-        if pt.change_kind == ChangeKind.CHANGED or pt.change_kind == ChangeKind.UNCHANGED:
+        if (
+            pt.change_kind == ChangeKind.CHANGED
+            or pt.change_kind == ChangeKind.UNCHANGED
+        ):
             self.diff1.viewAttributes(pt)
             found_right = self.pt2.find_by_path(pt.path)
             if found_right:
@@ -72,7 +81,10 @@ class UI(QWidget):
 
     @Slot(PrimTree)
     def onRightDiffItemSelected(self, pt: PrimTree):
-        if pt.change_kind == ChangeKind.CHANGED or pt.change_kind == ChangeKind.UNCHANGED:
+        if (
+            pt.change_kind == ChangeKind.CHANGED
+            or pt.change_kind == ChangeKind.UNCHANGED
+        ):
             self.diff2.viewAttributes(pt)
             found_left = self.pt1.find_by_path(pt.path)
             if found_left:
@@ -97,9 +109,11 @@ class UI(QWidget):
         self.diff2.tree.reset_data(new_tree)
         self.diff1.tree.reset_data(self.pt1)
 
+
 class DiffUI(QWidget):
     diffItemSelected = Signal(PrimTree)
     recalc_prim_tree = Signal(RecalcPrimTreePayload)
+
     def __init__(self, pt: PrimTree, layers: list[Layer]):
         super().__init__()
         self.tree = DiffTreeUI(pt)
@@ -128,8 +142,11 @@ class DiffUI(QWidget):
 
     def clear_attrs(self):
         self.attributes_area.clear_attrs()
+
     def on_recalc_prim_tree(self, payload: RecalcPrimTreePayload):
         self.recalc_prim_tree.emit(payload)
+
+
 class DiffTreeUI(QTreeWidget):
     def __init__(self, pt: PrimTree):
         super().__init__()
@@ -138,15 +155,20 @@ class DiffTreeUI(QTreeWidget):
         items = [DiffTreeItemUI(pt)]
         self.insertTopLevelItems(0, items)
         self.expandAll()
+
     def reset_data(self, pt: PrimTree):
         self.clear()
         self.insertTopLevelItems(0, [DiffTreeItemUI(pt)])
         self.expandAll()
 
+
 class DiffTreeItemUI(QTreeWidgetItem):
     prim_tree: PrimTree
+
     def __init__(self, pt: PrimTree):
-        super().__init__([pt.name, pt.typename, change_kind_labels[pt.change_kind.value]])
+        super().__init__(
+            [pt.name, pt.typename, change_kind_labels[pt.change_kind.value]]
+        )
         self.prim_name = pt.name
 
         if pt.change_kind == ChangeKind.ADDED:
@@ -160,11 +182,13 @@ class DiffTreeItemUI(QTreeWidgetItem):
             self.addChild(DiffTreeItemUI(child))
         self.prim_tree = pt
 
+
 class LayersUI(QWidget):
     layers: list[tuple[str, bool]]
     model: QStandardItemModel
     view: QListView
     recalc_prim_tree = Signal(RecalcPrimTreePayload)
+
     def __init__(self, layers: list[Layer]):
         super().__init__()
         self.model = QStandardItemModel(self)
@@ -180,16 +204,29 @@ class LayersUI(QWidget):
         layout.addWidget(self.view)
         self.model.itemChanged.connect(self._layer_checked)
         self.setLayout(layout)
+
     def _layer_checked(self, item: QStandardItem):
-        still_checked = [self.model.item(row).text() for row in range(self.model.rowCount()) if self.model.item(row).checkState() == Qt.CheckState.Checked]
-        unchecked = [self.model.item(row).text() for row in range(self.model.rowCount()) if self.model.item(row).checkState() != Qt.CheckState.Checked]
-        self.recalc_prim_tree.emit(RecalcPrimTreePayload(active_layers=still_checked, muted_layers=unchecked))
+        still_checked = [
+            self.model.item(row).text()
+            for row in range(self.model.rowCount())
+            if self.model.item(row).checkState() == Qt.CheckState.Checked
+        ]
+        unchecked = [
+            self.model.item(row).text()
+            for row in range(self.model.rowCount())
+            if self.model.item(row).checkState() != Qt.CheckState.Checked
+        ]
+        self.recalc_prim_tree.emit(
+            RecalcPrimTreePayload(active_layers=still_checked, muted_layers=unchecked)
+        )
+
 
 class AttributesAreaUI(QWidget):
     attributes: dict[str, Any]
     attribute_diffs: dict[str, ChangeKind]
     model: QStandardItemModel
     view: QTableView
+
     def __init__(self, pt: PrimTree):
         super().__init__()
         self.model = QStandardItemModel(self)
@@ -220,5 +257,6 @@ class AttributesAreaUI(QWidget):
                 item.setForeground(QColor("orange"))
             self.model.appendRow([item, QStandardItem(str(self.attributes[attr]))])
         self.model.endInsertRows()
+
     def clear_attrs(self):
         self.model.setRowCount(0)

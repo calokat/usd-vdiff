@@ -44,6 +44,7 @@ class PrimTree:
         self.attributes = {}
         self.attribute_diffs = {}
         self.change_kind = ChangeKind.UNCHANGED
+
     def __iter__(self) -> Generator[PrimTree]:
         yield self
         for c in self.children:
@@ -73,6 +74,7 @@ class PrimTree:
                     el1.change_kind = ChangeKind.CHANGED
                     el2.change_kind = ChangeKind.CHANGED
                     PrimTree._diff_attrs(el1, el2)
+
     @staticmethod
     def _diff_attrs(pt1: PrimTree, pt2: PrimTree):
         for attr in pt1.attributes:
@@ -84,6 +86,7 @@ class PrimTree:
         for attr in pt2.attributes:
             if attr not in pt1.attributes:
                 pt2.attribute_diffs[attr] = ChangeKind.ADDED
+
     def _propagate_change(self, change: ChangeKind):
         self.change_kind = change
         for c in self.children:
